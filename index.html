@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Control de trading</title>
+<meta name="description" content="Diario de trading y control de riesgo diario.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Trading">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#151716" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-192.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob: https://api.exchange.coinbase.com https://api.github.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151716);--ink:light-dark(#131513,#eff1ee);--dim:light-dark(#5a605b,#a3aaa4);--line:light-dark(#dfe3de,#303531);--soft:light-dark(#f1f3f0,#1f2321);--win:light-dark(#00875f,#1fae82);--loss:light-dark(#d6402b,#ec6350);--bwin:light-dark(#00805a,#00694b);--bloss:light-dark(#c9382a,#a3301f);--bnone:light-dark(#131513,#262b28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{height:100%;scroll-padding-top:72px}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,p{margin:0}h2{font-size:22px;line-height:1.15;font-weight:800;letter-spacing:-.01em}h3{font-size:16px;font-weight:700}
+.w{max-width:1160px;margin-inline:auto;padding-inline:max(16px,4vw)}.dim{color:var(--dim)}small{font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+.b{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700}.b.s{background:var(--soft);color:var(--ink)}.b.x{background:none;color:var(--loss);padding:0 8px}.b:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid light-dark(#2b6fd6,#7fb0ff);outline-offset:2px}
+.g{color:var(--win)}.p{color:var(--loss)}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{display:block;background:var(--bg)}.top{display:flex;align-items:center;gap:6px;height:56px}
+.top b{font-weight:800;font-size:17px;margin-right:auto;white-space:nowrap}#precio{white-space:nowrap;padding-right:6px}#precio b{font-size:16px;margin:0}#precio small{margin-left:6px;font-weight:700}header{padding-top:env(safe-area-inset-top,0px)}nav button{background:none;border:0;min-height:44px;padding:0 12px;border-radius:10px;color:var(--dim);font-weight:500}
+nav button[aria-current]{color:var(--ink);font-weight:800}nav svg{display:none}.top nav{display:flex}.top .mas{margin-left:8px}
+.aj{background:none;border:0;width:44px;height:44px;border-radius:10px;display:grid;place-items:center}
+#pie{display:none}
+@media(max-width:760px){.top nav,.top .mas{display:none}
+#pie{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;z-index:5;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding:6px 6px max(8px,env(safe-area-inset-bottom,0px))}
+#pie button{display:grid;justify-items:center;gap:2px;padding:4px 0;font-size:13px;min-height:52px}#pie svg{display:block}
+#pie .mas{background:var(--ink);color:var(--bg);border-radius:14px;font-weight:700;width:min(100%,68px);justify-self:center;align-content:center}}
+.av{background:var(--soft);padding:10px 0;font-size:15px}.av .w{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}.av button{background:none;border:0;padding:8px 0;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+</style>
+<header><div class="w top"><b>Control de trading</b><span id="precio"></span><nav id="nav" aria-label="Secciones"></nav><button class="b mas" data-nueva>Nueva operación</button>
+<button class="aj" id="irAjustes" aria-label="Ajustes"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div></header>
+<div class="av" id="aviso" hidden><div class="w"></div></div>
+
+<style>
+.hero{background:var(--bnone);color:#fff;transition:background .3s}.hero.gana{background:var(--bwin)}.hero.pierde{background:var(--bloss)}
+.hero .w{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px 56px;padding-block:clamp(24px,5vw,56px);align-items:end}
+.hero .n{font-weight:800;font-size:clamp(54px,11vw,118px);line-height:.95;letter-spacing:-.045em;margin:10px 0 12px;white-space:nowrap}
+.hero .q{font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.02em}.hero p{opacity:.95}
+.barra{height:22px;border-radius:6px;background:#ffffff3d;margin:14px 0 10px;overflow:hidden;display:flex;gap:2px}.barra i{display:block;height:100%;background:#fff}.barra i+i{background:repeating-linear-gradient(135deg,#fff 0 4px,#ffffff59 4px 8px)}
+.fichas{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 6px}.fichas i{width:26px;height:10px;border-radius:3px;background:#ffffff3d}.fichas i.on{background:#fff}
+.hero.para{background:#000 repeating-linear-gradient(135deg,#d6301f 0 26px,#000 26px 52px) top/100% 18px no-repeat}.hero.para .w{padding-top:clamp(42px,6vw,72px)}
+@media(max-width:760px){.hero .w{grid-template-columns:minmax(0,1fr);align-items:start}}
+main section{padding-block:28px}.cab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:14px}
+.dos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 56px}@media(max-width:860px){.dos{grid-template-columns:minmax(0,1fr)}}
+.lista{list-style:none;margin:0;padding:0}.lista>li{border-top:1px solid var(--line)}.lista>li:last-child{border-bottom:1px solid var(--line)}
+.fila{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;width:100%;text-align:left;background:none;border:0;padding:12px 4px;align-items:center}button.fila:hover{background:var(--soft)}
+.fila b{font-weight:700}.fila .v{font-weight:800;font-size:18px;text-align:right}.fila small{color:var(--dim)}.fila .v small{font-weight:500;display:block}
+.col{display:flex;align-items:stretch;height:170px;gap:2px}.col>div{flex:1;display:grid;grid-template-rows:1fr 1fr;position:relative}
+.col i{display:block;width:min(70%,24px);justify-self:center;background:var(--win);border-radius:4px 4px 0 0;align-self:end;min-height:2px}.col .neg i{background:var(--loss);border-radius:0 0 4px 4px;align-self:start;grid-row:2}.col .cero i{background:var(--line);min-height:2px;border-radius:0}
+.ejes{display:flex;gap:2px;font-size:13px;color:var(--dim);margin-top:6px}.ejes span{flex:1;text-align:center;line-height:1.3;white-space:nowrap}.ejes b{display:block;color:var(--ink);font-weight:700}
+.vacio{padding:18px;background:var(--soft);border-radius:12px}.vacio h3{margin-bottom:4px}.acc{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+</style>
+<main id="main"><div class="hero"><div class="w"><div><p>Hoy</p><p class="n">0 $</p><p>Cargando tus operaciones…</p></div></div></div></main>
+
+<style>
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(0,1.05fr);gap:4px}.cal.cab7{color:var(--dim);font-size:13px;margin-bottom:4px}.cal.cab7 span{padding-left:6px}
+.d{border:0;border-radius:8px;min-height:84px;background:var(--soft);text-align:left;padding:7px 8px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}.d.f{background:none;visibility:hidden}.d.hoy{box-shadow:inset 0 0 0 2px var(--ink)}
+.d small{font-size:13px}.d b{font-weight:800;font-size:clamp(13px,1.6vw,19px);letter-spacing:-.02em;white-space:nowrap}.d .o{font-size:13px;opacity:.85}.d .cr{display:none}
+.sem{padding:7px 0 7px 10px;display:flex;flex-direction:column;justify-content:flex-end;border-left:1px solid var(--line)}.sem b{font-size:16px}.sem small{color:var(--dim);font-size:13px}
+@media(max-width:760px){.cal{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.sem,.cab7 span:last-child{display:none}.d{min-height:62px;padding:5px 4px}.d b{font-size:13px;letter-spacing:-.04em}.d .o,.d .lg{display:none}.d .cr{display:inline}}
+.mes{display:flex;align-items:center;gap:6px}.mes button{width:44px;height:44px;border:0;border-radius:10px;background:var(--soft);font-size:20px}.mes h2{min-width:172px;text-align:center}
+.tot{font-weight:800;font-size:26px;letter-spacing:-.02em}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button,.chips label{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:none;font-weight:500;display:inline-flex;align-items:center;font-size:15px;cursor:pointer}
+.chips [aria-pressed=true],.chips label:has(:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}.chips input{position:absolute;opacity:0;width:1px;height:1px}.chips label:has(:focus-visible){outline:3px solid #2b6fd6;outline-offset:2px}
+.cif{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px 20px}@media(max-width:760px){.cif{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cif dt{font-size:15px;color:var(--dim)}.cif dd{margin:0;font-weight:800;font-size:clamp(24px,3vw,34px);letter-spacing:-.03em;line-height:1.15}.cif dd small{display:block;font-weight:400;letter-spacing:0;color:var(--dim);line-height:1.35}
+.lec{list-style:none;padding:0;margin:0;display:grid;gap:10px}.lec li{display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;align-items:baseline}.lec b{font-size:14px;text-align:center;border-radius:6px;padding:2px 0;background:var(--soft)}.lec .mal b{background:var(--bloss);color:#fff}.lec .bien b{background:var(--bwin);color:#fff}
+.hb{display:grid;grid-template-columns:minmax(96px,1.1fr) minmax(0,2fr) minmax(88px,auto);gap:4px 12px;align-items:center;padding:5px 0}.hb .t{position:relative;height:16px}.hb .t::before{content:"";position:absolute;left:50%;top:-5px;bottom:-5px;width:1px;background:var(--line)}
+.hb i{position:absolute;top:0;bottom:0;left:50%;background:var(--win);border-radius:0 4px 4px 0}.hb i.neg{left:auto;right:50%;background:var(--loss);border-radius:4px 0 0 4px}.hb b{text-align:right;white-space:nowrap}.hb small{color:var(--dim);display:block;font-weight:400}
+#curva{width:100%;height:260px;display:block;touch-action:pan-y}#curva text{fill:var(--dim);font-size:13px}#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:6px 10px;font-size:14px;font-weight:500;max-width:240px}
+.not a,.not .na{display:block;padding:14px 4px;color:inherit;text-decoration:none}.not a:hover h3{text-decoration:underline}.not h3{line-height:1.3;margin-bottom:3px}.imp{font-size:13px;font-weight:700;padding:1px 7px;border-radius:5px;background:var(--soft)}.imp.alta{background:var(--bloss);color:#fff}
+.res{font-size:19px;line-height:1.45;max-width:66ch}
+</style>
+
+<style>
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);border-radius:16px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);box-shadow:0 20px 60px #0006}dialog::backdrop{background:#000a}
+dialog form,.dc{padding:20px;display:grid;gap:16px}.dt{display:flex;justify-content:space-between;align-items:center;gap:12px}.dt button{border:0;background:var(--soft);width:44px;height:44px;border-radius:10px;font-size:20px}
+.c{display:grid;gap:5px;align-content:start}.c>span,legend{font-weight:700;font-size:15px}.c small{color:var(--dim)}input:not([type=radio],[type=checkbox],[type=file]),select,textarea{width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid light-dark(#8b938c,#6d756f);background:var(--bg);font-size:16px}textarea{min-height:84px;resize:vertical}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}fieldset{border:0;padding:0;margin:0;display:grid;gap:8px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--soft);border-radius:12px;padding:4px}.seg label{display:grid;place-items:center;min-height:44px;border-radius:9px;cursor:pointer;font-weight:500;text-align:center;line-height:1.15;padding:0 4px;font-size:15px}.seg label:has(:checked){background:var(--ink);color:var(--bg);font-weight:700}.seg input{position:absolute;opacity:0;width:1px;height:1px}.seg label:has(:focus-visible){outline:3px solid #2b6fd6}
+.out{background:var(--soft);border-radius:12px;padding:14px 16px}.out strong{display:block;font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1.15}.out.mal{background:var(--bloss);color:#fff}
+.err{color:var(--loss);font-weight:700}input[type=file]{width:100%;font-size:15px}input[type=file]::file-selector-button{min-height:44px;padding:0 16px;margin-right:12px;border:0;border-radius:10px;background:var(--soft);color:var(--ink);font:inherit;font-weight:700}summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+.lf{display:grid;grid-template-columns:26px minmax(0,1fr) 104px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.lf [type=checkbox]{width:22px;height:22px;accent-color:var(--ink)}.lf [type=text]{text-align:right;font-weight:700;min-height:44px}.lf label{cursor:pointer;line-height:1.35}ol{margin:0;padding-left:22px;display:grid;gap:8px}ol a{color:inherit}
+#dStop{background:#d6301f;color:#fff;width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0;margin:0;border-block:26px solid;border-image:repeating-linear-gradient(135deg,#000 0 26px,#fff 26px 52px) 26}
+#dStop[open]{display:grid;place-items:center;text-align:center}#dStop h2{font-size:clamp(84px,26vw,220px);line-height:.85;letter-spacing:-.05em}#dStop p{font-size:20px;max-width:30ch;margin:22px auto}#dStop .b{background:#fff;color:#000}
+.fa{display:grid;gap:22px;max-width:640px}
+</style>
+<nav id="pie" aria-label="Secciones"></nav>
+
+<dialog id="dNueva" aria-labelledby="tNueva"><form id="fNueva" novalidate><div class="dt"><h2 id="tNueva">Nueva operación</h2><button type="button" data-cierra aria-label="Cerrar">×</button></div>
+<div class="seg" role="radiogroup" aria-label="Qué quieres apuntar"><label><input type="radio" name="modo" id="mEntro" value="entro" checked>Voy a entrar</label><label><input type="radio" name="modo" id="mCerrada" value="cerrada">Ya cerrada</label><label><input type="radio" name="modo" id="mCaptura" value="captura">Captura de MT5</label></div>
+<div data-modo="entro" class="fa"><div class="g2"><label class="c"><span>Precio de entrada</span><input id="nEntrada" type="number" inputmode="decimal" step="any" placeholder="El de tu MT5"><button type="button" class="b s" id="usaPrecio" hidden style="min-height:40px;padding:0 10px;font-size:14px">Precio de ahora</button></label><label class="c"><span>Stop</span><input id="nStop" type="number" inputmode="decimal" step="any" placeholder="Dónde te sales"></label></div>
+<div class="out" id="nSalida" aria-live="polite"></div>
+<div class="g2"><label class="c"><span>Lotes</span><input id="nLotes" type="number" inputmode="decimal" step="any" placeholder="El máximo"></label><label class="c"><span>Objetivo</span><input id="nObjetivo" type="number" inputmode="decimal" step="any" placeholder="Opcional"></label></div></div>
+<div data-modo="cerrada" class="fa" hidden><div class="seg"><label><input type="radio" name="cLado" id="cCompra" value="compra" checked>Compra</label><label><input type="radio" name="cLado" id="cVenta" value="venta">Venta</label></div>
+<div class="seg"><label><input type="radio" name="cSigno" id="cGano" value="1">Gané</label><label><input type="radio" name="cSigno" id="cPierdo" value="-1">Perdí</label></div>
+<div class="g2"><label class="c"><span>Cuánto</span><input id="cNeto" type="number" inputmode="decimal" step="any" min="0" placeholder="Con comisiones"></label><label class="c"><span>Cuándo cerró</span><input id="cCuando" type="datetime-local"><small>Vacío es ahora</small></label></div>
+<label class="c"><span>Cuánto arriesgabas</span><input id="cRiesgo" type="number" inputmode="decimal" step="any" min="0" placeholder="Opcional, para calcular tu R"></label></div>
+<div data-modo="captura" class="fa" hidden><p>En MT5 abre <b>Historial</b>, elige <b>Posiciones</b> y haz una captura de la lista. Puedes subir varias a la vez.</p><input type="file" id="fotos" multiple accept="image/*"><p class="dim"><small>Se lee en tu móvil, la imagen no se envía a ningún sitio. La lista no incluye comisiones: toca la cifra si quieres ajustarla.</small></p>
+<label class="c"><span>El reloj de MT5 va por delante del tuyo</span><select id="desfase"></select><small>Compara la hora del último precio en MT5 con la de tu móvil.</small></label><div class="leidas" id="leidas"></div></div>
+<div class="g2" data-comun><label class="c"><span>Símbolo</span><input id="nSimbolo" value="BTCUSD" autocapitalize="characters" autocomplete="off"></label><label class="c"><span>Motivo</span><select id="nSetup"></select></label></div>
+<details data-solo="entro"><summary>Valor del lote</summary><label class="c"><span>Lo que ganas o pierdes con 1 lote si el precio se mueve 1</span><input id="nValor" type="number" inputmode="decimal" step="any"><small>En bitcoin suele ser 1. Compruébalo en MT5: es el «Tamaño del contrato» del símbolo.</small></label></details>
+<p class="err" id="nErr" role="alert" hidden></p><button class="b" id="nGuardar">Registrar entrada</button></form></dialog>
+
+<dialog id="dOp" aria-labelledby="tOp"><form id="fOp" novalidate><div class="dt"><h2 id="tOp"></h2><button type="button" data-cierra aria-label="Cerrar">×</button></div><p id="opInfo" class="dim"></p>
+<fieldset><legend id="opLeg">Resultado</legend><div class="chips" id="opRapido"></div><div class="seg"><label><input type="radio" name="oSigno" id="oGano" value="1">Gané</label><label><input type="radio" name="oSigno" id="oPierdo" value="-1">Perdí</label></div>
+<div class="g2"><label class="c"><span>Cuánto</span><input id="oNeto" type="number" inputmode="decimal" step="any" min="0" placeholder="Con comisiones"></label><label class="c"><span>Cuándo cerró</span><input id="oCuando" type="datetime-local"><small id="oAhora">Vacío es ahora</small></label></div></fieldset>
+<label class="c"><span>Motivo de entrada</span><select id="oSetup"></select></label>
+<fieldset><legend>¿Seguiste tu plan?</legend><div class="seg"><label><input type="radio" name="oPlan" id="oSi" value="si">Sí</label><label><input type="radio" name="oPlan" id="oNo" value="no">No</label></div></fieldset>
+<fieldset><legend>Errores</legend><div class="chips" id="oErrores"></div></fieldset>
+<label class="c"><span>Notas</span><textarea id="oTexto" maxlength="4000"></textarea></label><p class="err" id="oErr" role="alert" hidden></p>
+<div class="dt"><button type="button" class="b x" id="oBorrar">Borrar</button><button class="b" id="oGuardar">Guardar</button></div></form></dialog>
+
+<dialog id="dDia" aria-labelledby="tDia"><form id="fDia"><div class="dt"><h2 id="tDia"></h2><button type="button" data-cierra aria-label="Cerrar">×</button></div><p id="diaTot" class="tot"></p><ul class="lista" id="diaOps"></ul><label class="c"><span>Notas del día</span><textarea id="diaTexto" maxlength="4000" placeholder="Qué hiciste bien, qué no repetirías"></textarea></label><button class="b">Guardar notas</button></form></dialog>
+
+<dialog id="dStop" aria-labelledby="tStop"><div><h2 id="tStop">Para</h2><p id="stopTxt"></p><button class="b" id="stopOk">Entendido, lo dejo por hoy</button></div></dialog>
+
+<div id="ajustes" hidden><section class="w"><form id="fAj" class="fa" novalidate><h2>Tus límites</h2>
+<div class="g2"><label class="c"><span>Saldo actual</span><input id="aSaldo" type="number" inputmode="decimal" step="any" min="0"></label><label class="c"><span>Moneda</span><select id="aMoneda"><option>USD</option><option>EUR</option><option>GBP</option><option>USDT</option></select></label></div>
+<div class="g2"><label class="c"><span>Pérdida máxima al día</span><input id="aLimite" type="number" inputmode="decimal" step="any" min="0"></label><label class="c"><span>En</span><select id="aLimiteTipo"><option value="pct">% del saldo</option><option value="abs">dinero</option></select></label></div>
+<div class="g2"><label class="c"><span>Riesgo por operación</span><input id="aRiesgo" type="number" inputmode="decimal" step="any" min="0"></label><label class="c"><span>En</span><select id="aRiesgoTipo"><option value="pct">% del saldo</option><option value="abs">dinero</option></select></label></div>
+<div class="g2"><label class="c"><span>Operaciones al día</span><input id="aMax" type="number" inputmode="numeric" step="1" min="1"></label><label class="c"><span>Tu día empieza a las</span><select id="aHora"></select></label></div>
+<div class="out" id="aSalida" aria-live="polite"></div>
+<p class="dim">Si bajas un límite, se aplica al momento. Si lo subes cuando ya has operado, se aplica mañana, para que no lo cambies en caliente.</p>
+<label class="c"><span>Motivos de entrada</span><textarea id="aSetups"></textarea><small>Uno por línea</small></label><label class="c"><span>Errores que quieres vigilar</span><textarea id="aErrores"></textarea><small>Uno por línea</small></label>
+<p class="err" id="aErr" role="alert" hidden></p><button class="b">Guardar ajustes</button></form>
+<div class="fa" style="margin-top:44px"><h2>Mismos datos en el móvil y el ordenador</h2>
+<form id="fSync" class="fa" novalidate><p>Tus operaciones se guardan en este dispositivo. Para verlas también en el otro, y no perderlas nunca, conéctalas con un repositorio <b>privado</b> tuyo de GitHub. Se hace una vez en cada dispositivo.</p>
+<details><summary>Cómo se hace</summary><ol><li>En <a href="https://github.com/new" target="_blank" rel="noopener">github.com/new</a> crea un repositorio llamado <b>trading-datos</b> y marca <b>Private</b>.</li><li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">esta página de claves</a>. En «Repository access» elige «Only select repositories» y marca solo trading-datos.</li><li>En los permisos, pon <b>Contents</b> en <b>Read and write</b>. Elige la caducidad más larga que te deje y créala.</li><li>Copia la clave y pégala aquí. No se la des a nadie: abre tu diario.</li></ol></details>
+<label class="c"><span>Repositorio privado</span><input id="sRepo" placeholder="usuario/trading-datos" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></label><label class="c"><span>Clave</span><input id="sClave" type="password" placeholder="github_pat_…" autocomplete="off"></label><p class="err" id="sErr" role="alert" hidden></p><div><button class="b" id="sBoton">Conectar</button></div></form>
+<div id="syncOn" hidden><p id="syncTxt" class="out"></p><div class="acc"><button class="b s" id="syncYa">Sincronizar ahora</button><button class="b x" id="syncNo">Desconectar</button></div></div></div>
+<div class="fa" style="margin-top:44px"><h2>Copia de seguridad</h2><div class="acc" style="margin:0"><button class="b s" id="copia">Guardar copia</button><label class="b s" style="display:inline-flex;align-items:center;cursor:pointer">Restaurar copia<input type="file" id="restaura" accept=".json,application/json" style="position:absolute;opacity:0;width:1px"></label><button class="b s" id="csv">Exportar a Excel</button></div><p id="copiaTxt" class="dim" role="status"></p></div></section></div>
+<div id="tip" hidden></div>
+<script src="calculo.js"></script><script src="datos.js"></script><script src="captura.js"></script><script src="app.js"></script>
+</body></html>
